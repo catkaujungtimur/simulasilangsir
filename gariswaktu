@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Garis Waktu Langsir Ketapang</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0f18; --panel:#0d1e35; --panel2:#07101c; --border:#1e3a5f;
+  --head:#002244; --aksen:#f5a623; --teks:#dce8f5; --redup:#7a9cc0;
+  --info:#5dade2; --ok:#27ae60; --bahaya:#d0021b;
+  --sans:'Roboto Condensed','Arial Narrow',Arial,sans-serif;
+  --mono:'Roboto Mono',ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--teks);font-family:var(--sans);padding:8px;min-height:100vh}
+.header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--head);border-bottom:3px solid var(--aksen);padding:6px 12px;border-radius:4px 4px 0 0}
+.title{font-size:15px;font-weight:700;letter-spacing:1.5px;color:#fff;margin-right:6px}
+.title span{color:var(--aksen)}
+.btn{font-family:var(--sans);font-size:12px;font-weight:700;border:none;padding:5px 11px;cursor:pointer;border-radius:3px;white-space:nowrap;color:#fff;background:#444;text-decoration:none;display:inline-flex;align-items:center;gap:4px;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn.home,.btn.imp{background:#17568a}
+.btn.demo{background:#2a2a2a;color:#aaa}
+.btn.play{background:var(--ok);min-width:92px;justify-content:center}
+.btn.play.on{background:#8a5a00;color:#ffd48a}
+.sep{width:1px;height:26px;background:var(--border);margin:0 2px}
+select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid #2a4a7a;border-radius:3px;color:var(--info);font-family:var(--mono);font-size:11px;padding:3px 6px}
+input[type=text]{font-family:var(--sans);font-size:13px;font-weight:700;color:#fff}
+input.tm,#inStart{font-family:var(--mono)!important;font-size:12px!important;color:var(--info)!important}
+.clock{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--aksen);min-width:92px;text-align:center}
+.clock small{font-size:11px;color:var(--redup);display:block;text-align:center;font-weight:400;line-height:1}
+#scrub{flex:1;min-width:160px;accent-color:var(--aksen)}
+.bar2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--border);border-top:none;padding:6px 12px;font-size:12px}
+.bar2 label{color:var(--redup);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.bar2 .info{margin-left:auto;color:var(--redup)}
+.warn{background:#3a2a00;color:#ffd48a;border:1px solid #8a5a00;padding:5px 12px;font-size:12px;display:none}
+.now{display:flex;gap:6px;flex-wrap:wrap;padding:7px 4px 5px}
+.nchip{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:2px 10px 2px 6px;font-size:12px}
+.nchip i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.nchip b{color:#fff}
+.nchip em{font-style:normal;color:var(--aksen);font-family:var(--mono);font-size:11px}
+.nchip.mv em{color:#7dffb0}
+.stage{background:#060b14;border:1px solid var(--border);border-radius:3px;overflow:hidden}
+svg{display:block;width:100%}
+svg text{font-family:var(--sans)}
+.panels{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:900px){.panels{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:3px}
+.panel h3{font-size:12px;letter-spacing:1px;color:var(--aksen);padding:7px 10px;border-bottom:1px solid var(--border)}
+.panel .body{padding:8px 10px;max-height:300px;overflow:auto}
+.note{font-size:11px;color:var(--redup);margin-bottom:6px;line-height:1.4}
+.row{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #12263f}
+.row i{width:14px;height:14px;border-radius:3px;flex:none}
+.row input[type=text]{flex:1;min-width:0}
+.row .n{font-size:11px;color:var(--redup);white-space:nowrap;cursor:help}
+.mrow{display:grid;grid-template-columns:62px 92px 1fr;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid #12263f;font-size:12px}
+.mrow .d{color:var(--redup);font-size:11px}
+.set{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--redup);align-items:center}
+.drop{position:fixed;inset:0;background:rgba(0,34,68,.88);display:none;align-items:center;justify-content:center;font-size:26px;font-weight:700;color:var(--aksen);z-index:9;border:4px dashed var(--aksen)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <a class="btn home" href="https://catkaujungtimur.github.io/home/" title="Kembali ke Home">🏠 HOME</a>
+  <div class="title">GARIS WAKTU <span>LANGSIR KETAPANG</span></div>
+  <div class="sep"></div>
+  <button class="btn imp" id="btnImport" title="Pilih file JSON hasil EXPORT dari simulator">⬆ IMPOR JSON</button>
+  <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+  <button class="btn demo" id="btnDemo">Muat contoh</button>
+  <div class="sep"></div>
+  <button class="btn play" id="btnPlay">▶ PLAY</button>
+  <button class="btn" id="btnRew" title="Kembali ke awal">⏮</button>
+  <select id="speed" title="Kecepatan">
+    <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+    <option value="2">2×</option><option value="4">4×</option><option value="8">8×</option>
+  </select>
+  <input type="range" id="scrub" min="0" max="1000" value="0">
+  <div class="clock"><span id="clk">--:--</span><small id="clkSub">&nbsp;</small></div>
+</div>
+<div class="bar2">
+  <label>Jam mulai <input type="text" id="inStart" value="08:00" maxlength="5" inputmode="numeric" placeholder="HH:MM" style="width:58px;text-align:center"></label>
+  <label>Menit / gerakan <input type="number" id="inDur" min="1" max="120" value="10" style="width:60px"></label>
+  <label><input type="checkbox" id="chkStatic"> tampilkan yang diam</label>
+  <label><input type="checkbox" id="chkLoko"> tampilkan lokomotif</label>
+  <span class="info" id="srcInfo"></span>
+</div>
+<div class="warn" id="warn"></div>
+
+<div class="now" id="now"></div>
+<div class="stage" id="stage"><svg id="svg" height="300"></svg></div>
+
+<div class="panels">
+  <div class="panel">
+    <h3>📛 NAMA RANGKAIAN</h3>
+    <div class="body">
+      <div class="note">Rangkaian dikenali otomatis dari kelompok kereta yang berada di satu jalur saat awal. Ganti namanya agar mudah dipahami (misal "Tanjung"). <b>Dua kelompok dengan nama yang sama akan digabung.</b> Nama tersimpan di browser ini.</div>
+      <div id="names"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>🕐 JAM SETIAP GERAKAN</h3>
+    <div class="body">
+      <div class="note">Jam dihitung otomatis dari jam mulai + menit per gerakan. Ubah jam sebuah gerakan bila perlu, gerakan sesudahnya ikut bergeser.</div>
+      <div class="set"><button class="btn" id="btnClrOvr" style="padding:3px 9px">Hapus penyesuaian jam</button></div>
+      <div id="moves"></div>
+    </div>
+  </div>
+</div>
+
+<div class="drop" id="drop">Lepas file JSON di sini</div>
+
+<script>
+/*DEMO*/
+const DEMO = {"seq":[{"mc":0,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO LOKO":["LOK CC 20... ???"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434","MP3 01202","K1 09907","K1 00236","K1 08607","K1 00218"]}},{"mc":1,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434","MP3 01202","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":2,"tracks":{"JALUR II":["MP3 01202","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":3,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":4,"tracks":{"JALUR II":["K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":5,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518","KMP3 06509","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":6,"tracks":{"JALUR II":["KMP3 06509","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":7,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"],"8E AGO":["KMP3 06509","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":8,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR IV":["KMP3 06509","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":9,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403"],"JALUR IV":["KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"],"8E AGO":["K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":10,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR IV":["KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":11,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304"],"JALUR IV":["KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"],"8E AGO":["MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":12,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304"],"JALUR IV":["KMP3 06509","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":13,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"],"8E AGO":["KMP3 06509","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":14,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","KMP3 06509","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":15,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"],"8E AGO":["MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":16,"tracks":{"JALUR II":["MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"],"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434"]}},{"mc":17,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218","LOK CC 20... ???"]}},{"mc":18,"tracks":{"JALUR III":["K3 06618","K3 09710","K3 09343","K3 08528","K3 06504","K3 09304","KMP3 06509"],"JALUR VI":["4 KRT KSV","K3PP 002","K3PP 001","K1 00101","K1 00233","K3NG 01431","B 01431","K3SS 01934"],"DIPO LOKO":["LOK CC 20... ???"],"DIPO KRT 1":["B 06604 (KSV)","M1 08004","K3 00942","K3 08518"],"DIPO KRT 2":["K3PP 06529","PSS 01814","K3 09403","K1SS 01905","K3NG 01234","K3 06607","MP3 01202"],"CUCI 2":["K3 01421","K3 01205","K3 01424","K3 01434","MP3 01403","K1 09907","K1 00236","K1 08607","K1 00218"]}}]};
+
+/* ───────── konstanta ───────── */
+const LANE_ORDER=['8E AGO','JALUR I','JALUR II','JALUR III','JALUR IV','JALUR V','JALUR VI','JALUR PUTAR','JALUR LUNCUR 2','JALUR LUNCUR 4','DIPO LOKO','DIPO KRT 1','DIPO KRT 2','CUCI 1','CUCI 2'];
+const LANE_SHORT={'8E AGO':'AGO','JALUR I':'J.I','JALUR II':'J.II','JALUR III':'J.III','JALUR IV':'J.IV','JALUR V':'J.V','JALUR VI':'J.VI','JALUR PUTAR':'PUTAR','JALUR LUNCUR 2':'LUNCUR 2','JALUR LUNCUR 4':'LUNCUR 4','DIPO LOKO':'D.LOKO','DIPO KRT 1':'D1','DIPO KRT 2':'D2','CUCI 1':'C1','CUCI 2':'C2'};
+const PALETTE=['#8080ff','#80ff80','#ffff80','#80ffff','#ff80c0','#ff8040','#ff00ff','#0080ff','#c08080','#a0a0a0','#ffd24a','#40e0b0'];
+const isLoko=u=>/^LOK/i.test(u);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const short=l=>LANE_SHORT[l]||l;
+const laneIdx=l=>{const i=LANE_ORDER.indexOf(l);return i<0?99:i};
+
+/* ───────── state ───────── */
+let session=null, groups=[], ents=[], times=[], lanes=[];
+let cfg={start:480,dur:10,ovr:{},showLoko:false,showStatic:false};
+let names={}; try{names=JSON.parse(localStorage.getItem('gw_names')||'{}')}catch(e){}
+let srcLabel='';
+let tMin=0,tMax=1,t=0,playing=false,lastTs=0;
+let geo={W:900,gut:120,top:34,laneH:66,x:()=>0,y:()=>0};
+try{const c=JSON.parse(localStorage.getItem('gw_cfg')||'{}'); if(c.start!=null)cfg.start=c.start; if(c.dur!=null)cfg.dur=c.dur;}catch(e){}
+
+function saveNames(){try{localStorage.setItem('gw_names',JSON.stringify(names))}catch(e){}}
+function saveCfg(){try{localStorage.setItem('gw_cfg',JSON.stringify({start:cfg.start,dur:cfg.dur}))}catch(e){}}
+
+/* ───────── format jam ───────── */
+function fmt(m){const d=Math.floor(m/1440);const mm=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(mm/60))+':'+pad(mm%60)+(d>0?'+'+d:'')}
+function parseHM(v){const m=/^\s*(\d{1,2})\s*[:.]?\s*(\d{2})\s*$/.exec(v||'');if(!m)return null;const h=+m[1],mi=+m[2];return(h>23||mi>59)?null:h*60+mi;}
+function fmtDur(m){m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?(r?`${h}j${r}m`:`${h}j`):`${r}m`}
+
+/* ───────── 1. data ekspor → urutan keadaan ───────── */
+function seqFromExport(d){
+  if(!d||!d.tracks) throw new Error('File ini bukan hasil EXPORT simulator (tidak ada data "tracks").');
+  const raw=[...(d.undoStack||[]).map(s=>({mc:s.moveCount||0,tracks:s.tracks})),{mc:d.moveCount||0,tracks:d.tracks}];
+  return raw.map(s=>({mc:s.mc,tracks:Object.fromEntries(Object.entries(s.tracks||{}).map(([k,v])=>[k,[...(v.units||v||[])]]))}));
+}
+function buildSession(seq){
+  let L=-1; seq.forEach((s,i)=>{if(s.mc===0)L=i});
+  const start=L<0?0:L, base=seq[start], M=seq[seq.length-1].mc;
+  const warn=L<0?'Riwayat awal sudah terpotong (batas riwayat undo), jadi garis waktu dimulai dari gerakan terawal yang masih tersimpan.':'';
+  const by={}; for(let i=start+1;i<seq.length;i++) by[seq[i].mc]=seq[i].tracks;
+  const states=[base.tracks], moves=[]; let prev=base.tracks;
+  for(let m=base.mc+1;m<=M;m++){const cur=by[m]||prev;states.push(cur);moves.push(m);prev=cur;}
+  return {states,moves,warn};
+}
+
+/* ───────── 2. kelompok & rangkaian ───────── */
+function buildGroups(){
+  const seen=new Set(), map=new Map(); groups=[];
+  session.states.forEach((st,si)=>{
+    Object.keys(st).forEach(lane=>st[lane].forEach(car=>{
+      if(seen.has(car))return; seen.add(car);
+      const lk=isLoko(car), key=si+'|'+lane+'|'+(lk?'L':'C');
+      let g=map.get(key); if(!g){g={key,loko:lk,cars:[]};map.set(key,g);groups.push(g);}
+      g.cars.push(car);
+    }));
+  });
+  groups.forEach((g,i)=>{g.idx=i;g.id=[...g.cars].sort()[0];g.def=g.cars.length>1&&!g.loko?`${g.cars[0]} +${g.cars.length-1}`:g.cars[0];});
+  session.carLoc=session.states.map(st=>{const m=new Map();Object.keys(st).forEach(l=>st[l].forEach(c=>m.set(c,l)));return m;});
+}
+function buildEntities(){
+  const by=new Map();
+  groups.forEach(g=>{
+    const nm=((names[g.id]||'').trim())||g.def;
+    let e=by.get(nm);
+    if(!e){e={name:nm,groups:[],cars:new Set(),loko:true,color:g.loko?'#b8c4d6':PALETTE[g.idx%PALETTE.length]};by.set(nm,e);}
+    e.groups.push(g); g.cars.forEach(c=>e.cars.add(c)); if(!g.loko)e.loko=false;
+  });
+  ents=[...by.values()];
+  ents.forEach(e=>{
+    e.locs=[]; let prev=null;
+    session.carLoc.forEach(cl=>{
+      const cnt={}; e.cars.forEach(c=>{const l=cl.get(c); if(l)cnt[l]=(cnt[l]||0)+1;});
+      const ks=Object.keys(cnt); let loc=null;
+      if(ks.length){const mx=Math.max(...ks.map(k=>cnt[k])); const top=ks.filter(k=>cnt[k]===mx);
+        loc=top.includes(prev)?prev:top.sort((a,b)=>laneIdx(a)-laneIdx(b))[0];}
+      e.locs.push(loc); prev=loc;
+    });
+    e.moved=e.locs.some((l,i)=>i>0&&l!==e.locs[i-1]);
+  });
+}
+const visible=e=>(!e.loko||cfg.showLoko)&&(e.moved||cfg.showStatic);
+
+/* ───────── 3. jam ───────── */
+function computeTimes(){
+  const N=session.moves.length; times=[cfg.start];
+  for(let i=1;i<=N;i++){
+    let v=cfg.ovr[session.moves[i-1]];
+    if(v==null||v<times[i-1]+1) v=times[i-1]+cfg.dur;
+    times.push(v);
+  }
+  tMin=times[0]; tMax=times[N]>tMin?times[N]:tMin+cfg.dur;
+}
+function computeSegs(){
+  const N=times.length-1;
+  ents.forEach(e=>{
+    e.segs=[];e.trans=[];
+    let tin=times[0],cur=e.locs[0];
+    for(let i=1;i<=N;i++){
+      const a=e.locs[i-1],b=e.locs[i];
+      if(a===b)continue;
+      if(a!=null)e.segs.push({lane:a,t0:tin,t1:times[i-1]});
+      if(a!=null&&b!=null)e.trans.push({from:a,to:b,t0:times[i-1],t1:times[i]});
+      tin=times[i];
+    }
+    const last=e.locs[N]; if(last!=null)e.segs.push({lane:last,t0:tin,t1:Math.max(tin,tMax),open:true});
+  });
+  const used=new Set(); ents.filter(visible).forEach(e=>e.segs.forEach(s=>used.add(s.lane)));
+  lanes=[...used].sort((a,b)=>laneIdx(a)-laneIdx(b)||a.localeCompare(b));
+}
+
+/* ───────── 4. gambar ───────── */
+function layout(){
+  const W=Math.max(700,$('stage').clientWidth);
+  const gut=120,top=34,laneH=66,right=18;
+  const pad_=Math.max(8,(tMax-tMin)*0.04), a=tMin-pad_*0.3, b=tMax+pad_;
+  geo={W,gut,top,laneH,a,b,
+    x:tt=>gut+(tt-a)/(b-a)*(W-gut-right),
+    y:l=>top+Math.max(0,lanes.indexOf(l))*laneH+laneH/2};
+}
+function staticContent(){
+  const {x,y,laneH}=geo, vis=ents.filter(visible); let conn='',blk='';
+  vis.forEach(e=>e.trans.forEach(tr=>{
+    const x0=x(tr.t0),x1=x(tr.t1),y0=y(tr.from),y1=y(tr.to),xm=(x0+x1)/2;
+    conn+=`<path d="M${x0} ${y0}C${xm} ${y0} ${xm} ${y1} ${x1} ${y1}" fill="none" stroke="${e.color}" stroke-width="2.2" opacity=".85"/>`;
+  }));
+  vis.forEach(e=>e.segs.forEach(s=>{
+    const x0=x(s.t0),x1=x(s.t1),w=x1-x0,cy=y(s.lane),h=laneH-20,ty=cy-h/2;
+    const tip=`${e.name} · ${short(s.lane)} · ${fmt(s.t0)}${s.open?' → selesai':'–'+fmt(s.t1)} (${fmtDur(s.t1-s.t0)})`;
+    if(w<3){blk+=`<g><title>${esc(tip)}</title><circle cx="${x0}" cy="${cy}" r="5" fill="${e.color}" stroke="#000" stroke-width="1"/></g>`;return;}
+    blk+=`<g><title>${esc(tip)}</title><rect x="${x0}" y="${ty}" width="${w}" height="${h}" fill="${e.color}" rx="2"/>`;
+    const tw=e.name.length*6.8+12;
+    if(w>tw+6){blk+=`<rect x="${x0+w/2-tw/2}" y="${cy-10}" width="${tw}" height="20" rx="3" fill="#000" opacity=".82"/><text x="${x0+w/2}" y="${cy+4.5}" text-anchor="middle" fill="#fff" font-size="12.5" font-weight="700">${esc(e.name)}</text>`;}
+    else if(w>26){const ch=Math.max(2,Math.floor((w-8)/7));blk+=`<text x="${x0+w/2}" y="${cy+4.5}" text-anchor="middle" fill="#000" font-size="12" font-weight="700">${esc(e.name.slice(0,ch))}${e.name.length>ch?'…':''}</text>`;}
+    if(w>64){blk+=`<text x="${x0+3}" y="${ty-3}" fill="#9fb4cc" font-size="10" font-family="Roboto Mono,monospace">${fmt(s.t0)}</text>`;
+      if(!s.open)blk+=`<text x="${x1-3}" y="${ty+h+11}" text-anchor="end" fill="#9fb4cc" font-size="10" font-family="Roboto Mono,monospace">${fmt(s.t1)}</text>`;}
+    blk+='</g>';
+  }));
+  return conn+blk;
+}
+function renderStage(){
+  layout();
+  const {W,gut,top,laneH,a,b,x}=geo, H=top+lanes.length*laneH+8;
+  let s=`<defs><clipPath id="live"><rect id="liveRect" x="0" y="0" width="0" height="${H}"/></clipPath></defs>`;
+  lanes.forEach((l,i)=>{const yy=top+i*laneH;
+    s+=`<rect x="0" y="${yy}" width="${W}" height="${laneH}" fill="${i%2?'#08111d':'#0a1523'}"/>`;
+    s+=`<rect x="0" y="${yy}" width="${gut-6}" height="${laneH}" fill="#07101c"/><text x="10" y="${yy+laneH/2+1}" fill="#90caff" font-size="15" font-weight="700">${esc(short(l))}</text><text x="10" y="${yy+laneH/2+15}" fill="#4f6d8f" font-size="9">${esc(l)}</text>`;
+  });
+  let step=60;[5,10,15,30,60,120,240].some(c=>{step=c;return (x(a+c)-x(a))>=74;});
+  for(let m=Math.ceil(a/step)*step;m<=b;m+=step){const xx=x(m);
+    s+=`<line x1="${xx}" y1="${top-6}" x2="${xx}" y2="${H}" stroke="#16283f" stroke-width="1"/><text x="${xx+3}" y="12" fill="#6f8fb3" font-size="10" font-family="Roboto Mono,monospace">${fmt(m)}</text>`;}
+  const body=staticContent();
+  s+=`<g opacity=".2">${body}</g><g clip-path="url(#live)">${body}</g><g id="dyn"></g>`;
+  $('svg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('svg').setAttribute('height',H);
+  $('svg').innerHTML=s;
+  update();
+}
+function where(e,tt){
+  for(const tr of e.trans)if(tt>=tr.t0&&tt<tr.t1)return {mv:true,tr};
+  let best=null;for(const s of e.segs){if(tt>=s.t0&&tt<=s.t1)best=s;}
+  if(!best)best=tt<e.segs[0]?.t0?e.segs[0]:e.segs[e.segs.length-1];
+  return best?{lane:best.lane,seg:best}:null;
+}
+function update(){
+  if(!session)return;
+  const {x,y,laneH,top}=geo;
+  const lr=$('liveRect'); if(lr)lr.setAttribute('width',Math.max(0,x(t)));
+  let dyn='',chips='';
+  ents.filter(visible).forEach(e=>{
+    const w=where(e,t); if(!w)return;
+    if(w.mv){
+      const tr=w.tr,u=(t-tr.t0)/(tr.t1-tr.t0),k=u*u*(3-2*u);
+      const px=x(t),py=y(tr.from)+(y(tr.to)-y(tr.from))*k,tw=e.name.length*6.8+14;
+      dyn+=`<g><rect x="${px-tw/2}" y="${py-11}" width="${tw}" height="22" rx="11" fill="${e.color}" stroke="#fff" stroke-width="1.5"/><text x="${px}" y="${py+4.5}" text-anchor="middle" fill="#000" font-size="12.5" font-weight="700">${esc(e.name)}</text></g>`;
+      chips+=`<span class="nchip mv"><i style="background:${e.color}"></i><b>${esc(e.name)}</b><em>${short(tr.from)} ➜ ${short(tr.to)}</em></span>`;
+    }else{
+      const s=w.seg,x0=x(s.t0),x1=Math.max(x(s.t1),x0+6),cy=y(s.lane),h=laneH-20;
+      if(t>=s.t0)dyn+=`<rect x="${x0-1.5}" y="${cy-h/2-1.5}" width="${x1-x0+3}" height="${h+3}" rx="3" fill="none" stroke="#fff" stroke-width="2"/>`;
+      chips+=`<span class="nchip"><i style="background:${e.color}"></i><b>${esc(e.name)}</b><em>${short(w.lane)}</em></span>`;
+    }
+  });
+  const px=x(t);
+  dyn+=`<line x1="${px}" y1="${top-6}" x2="${px}" y2="${top+lanes.length*laneH}" stroke="#f5a623" stroke-width="2"/><polygon points="${px-6},${top-8} ${px+6},${top-8} ${px},${top}" fill="#f5a623"/>`;
+  const d=$('dyn'); if(d)d.innerHTML=dyn;
+  if($('now').dataset.h!==chips){$('now').innerHTML=chips;$('now').dataset.h=chips;}
+  $('clk').textContent=fmt(t);
+  let idx=0;times.forEach((tt,i)=>{if(tt<=t)idx=i;});
+  $('clkSub').textContent=`gerakan ${idx}/${times.length-1}`;
+  $('scrub').value=Math.round((t-tMin)/(tMax-tMin)*1000);
+}
+
+/* ───────── 5. panel ───────── */
+function renderNames(){
+  const vis=ents.filter(visible); let h='';
+  vis.forEach(e=>e.groups.forEach(g=>{
+    h+=`<div class="row"><i style="background:${e.color}"></i><input type="text" data-id="${esc(g.id)}" data-def="${esc(g.def)}" value="${esc(names[g.id]||g.def)}" spellcheck="false"><span class="n" title="${esc(g.cars.join(', '))}">${g.loko?'loko':g.cars.length+' kereta'}</span></div>`;
+  }));
+  const hid=ents.length-vis.length;
+  if(!h)h='<div class="note">Belum ada rangkaian yang bergerak. Coba centang "tampilkan yang diam".</div>';
+  if(hid>0)h+=`<div class="note" style="margin-top:6px">${hid} kelompok disembunyikan (diam / lokomotif).</div>`;
+  $('names').innerHTML=h;
+  $('names').querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{
+    const v=inp.value.trim(); if(!v||v===inp.dataset.def)delete names[inp.dataset.id]; else names[inp.dataset.id]=v;
+    saveNames(); buildEntities(); rebuild(true); renderNames();
+  }));
+}
+function renderMoves(){
+  const vis=ents.filter(visible); let h='';
+  session.moves.forEach((m,i0)=>{
+    const i=i0+1, parts=[];
+    vis.forEach(e=>{if(e.locs[i]!==e.locs[i-1])parts.push(`${esc(e.name)}: ${e.locs[i-1]?short(e.locs[i-1]):'—'} ➜ ${e.locs[i]?short(e.locs[i]):'—'}`);});
+    const mm=((Math.round(times[i])%1440)+1440)%1440, val=pad(Math.floor(mm/60))+':'+pad(mm%60);
+    h+=`<div class="mrow"><span>Gerakan ${m}</span><input type="text" class="tm" data-m="${m}" data-i="${i}" value="${val}" maxlength="5" inputmode="numeric" placeholder="HH:MM" style="width:70px;text-align:center"><span class="d">${parts.join(' · ')||'(gerakan lain / lokomotif)'}</span></div>`;
+  });
+  if(!h)h='<div class="note">Belum ada gerakan di data ini.</div>';
+  $('moves').innerHTML=h;
+  $('moves').querySelectorAll('input').forEach(inp=>inp.addEventListener('change',()=>{
+    const i=+inp.dataset.i, prev=times[i-1], hm=parseHM(inp.value);
+    if(hm==null){renderMoves();return;}
+    let v=Math.floor(prev/1440)*1440+hm; if(v<prev)v+=1440;
+    cfg.ovr[inp.dataset.m]=v; rebuild(true);
+  }));
+}
+
+/* ───────── 6. alur ───────── */
+function rebuild(redrawPanels){
+  computeTimes();computeSegs();
+  t=Math.min(Math.max(t,tMin),tMax);
+  renderStage();
+  if(redrawPanels){renderMoves();}
+}
+function loadSeq(seq,label){
+  session=buildSession(seq); srcLabel=label; cfg.ovr={};
+  const w=$('warn'); w.style.display=session.warn?'block':'none'; w.textContent=session.warn;
+  buildGroups();buildEntities();
+  computeTimes();computeSegs();t=tMin;playing=false;setPlayBtn();
+  $('srcInfo').textContent=`${label} · ${session.moves.length} gerakan`;
+  renderStage();renderNames();renderMoves();
+}
+function setPlayBtn(){const b=$('btnPlay');b.textContent=playing?'⏸ JEDA':'▶ PLAY';b.classList.toggle('on',playing);}
+function frame(ts){
+  if(!playing)return;
+  const dt=Math.min(.1,(ts-lastTs)/1000);lastTs=ts;
+  t=Math.min(tMax,t+dt*6*parseFloat($('speed').value));
+  update();
+  if(t>=tMax){playing=false;setPlayBtn();return;}
+  requestAnimationFrame(frame);
+}
+function fileLoad(f){
+  const r=new FileReader();
+  r.onload=()=>{try{loadSeq(seqFromExport(JSON.parse(r.result)),f.name);}catch(err){alert('Gagal membaca file: '+err.message);}};
+  r.readAsText(f);
+}
+
+/* ───────── event ───────── */
+$('btnImport').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{if(e.target.files[0])fileLoad(e.target.files[0]);e.target.value='';};
+$('btnDemo').onclick=()=>loadSeq(DEMO.seq,'Data contoh');
+$('btnPlay').onclick=()=>{if(!session)return;if(playing){playing=false;}else{if(t>=tMax)t=tMin;playing=true;lastTs=performance.now();requestAnimationFrame(frame);}setPlayBtn();};
+$('btnRew').onclick=()=>{t=tMin;playing=false;setPlayBtn();update();};
+$('scrub').oninput=e=>{t=tMin+(+e.target.value/1000)*(tMax-tMin);update();};
+$('inStart').onchange=e=>{const hm=parseHM(e.target.value);if(hm==null){e.target.value=pad(Math.floor(cfg.start/60))+':'+pad(cfg.start%60);return;}cfg.start=hm;e.target.value=pad(Math.floor(hm/60))+':'+pad(hm%60);cfg.ovr={};saveCfg();rebuild(true);};
+$('inDur').onchange=e=>{cfg.dur=Math.max(1,Math.min(120,+e.target.value||10));e.target.value=cfg.dur;saveCfg();rebuild(true);};
+$('chkStatic').onchange=e=>{cfg.showStatic=e.target.checked;rebuild(true);renderNames();};
+$('chkLoko').onchange=e=>{cfg.showLoko=e.target.checked;rebuild(true);renderNames();};
+$('btnClrOvr').onclick=()=>{cfg.ovr={};rebuild(true);};
+window.addEventListener('resize',()=>{if(session)renderStage();});
+let dragN=0;
+window.addEventListener('dragenter',e=>{e.preventDefault();dragN++;$('drop').style.display='flex';});
+window.addEventListener('dragleave',e=>{dragN=Math.max(0,dragN-1);if(!dragN)$('drop').style.display='none';});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').style.display='none';const f=e.dataTransfer.files[0];if(f)fileLoad(f);});
+
+$('inStart').value=pad(Math.floor(cfg.start/60))+':'+pad(cfg.start%60);
+$('inDur').value=cfg.dur;
+loadSeq(DEMO.seq,'Data contoh');
+window.GW={setT:v=>{t=v;update();},get tMin(){return tMin},get tMax(){return tMax},get ents(){return ents},get times(){return times}};
+</script>
+</body>
+</html>
