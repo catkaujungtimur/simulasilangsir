@@ -3488,14 +3488,21 @@ function updateClockBox() {
 (function initClock() {
     const inp = document.getElementById('clockInput'); if (!inp) return;
     const note = document.getElementById('clockNote');
-    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') inp.blur(); if (e.key==='Escape') { inp.value=''; inp.blur(); updateClockBox(); } });
-    inp.addEventListener('change', () => {
+    // Jam disimpan sebagai milik langkah ini bila diketik (walau sama dengan jam warisan yang tampil pudar) atau dikonfirmasi dengan Enter.
+    let dirty = false;
+    function commitTime(force) {
         const txt = inp.value.trim();
-        if (txt === '') { setClockField('t', null); }
-        else { const hm = _mtParse(txt); if (hm == null) { alert('Format jam: HH:MM, contoh 08:30 atau 0830'); } else setClockField('t', hm); }
-        updateClockBox();
-    });
-    inp.addEventListener('blur', updateClockBox);
+        if (txt === '') { if (dirty) setClockField('t', null); }
+        else {
+            const hm = _mtParse(txt);
+            if (hm == null) { if (dirty || force) alert('Format jam: HH:MM, contoh 08:30 atau 0830'); }
+            else if (dirty || force) setClockField('t', hm);
+        }
+        dirty = false; updateClockBox();
+    }
+    inp.addEventListener('input', () => { dirty = true; });
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') { commitTime(true); inp.blur(); } if (e.key==='Escape') { dirty = false; inp.blur(); updateClockBox(); } });
+    inp.addEventListener('blur', () => commitTime(false));
     if (note) {
         note.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') note.blur(); if (e.key==='Escape') { note.value = (curClock&&curClock.note)||''; note.blur(); } });
         note.addEventListener('change', () => { setClockField('note', note.value.trim()); updateClockBox(); });
