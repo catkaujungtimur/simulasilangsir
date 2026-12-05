@@ -223,18 +223,25 @@ body { font-family: var(--font-sans); background: var(--warna-bg-halaman); color
 /* ── JAM GARIS WAKTU (default tersembunyi, tombol 🕐 JAM di header) ── */
 .btn-jam { background: #1a2a4a; color: #5dade2; border: 1px solid #2a4a7a; }
 .btn-jam.active { background: #e07b10; color: #fff; border-color: #f5a623; }
-#clockBox { display: none; flex-direction: column; align-items: center; gap: 2px; margin: 0 auto 6px; padding: 6px 22px 7px;
+#clockBox { display: none; flex-direction: column; align-items: center; margin: 0 auto 5px; padding: 3px 18px 4px;
     background: var(--warna-bg-infobar); border: 1px solid var(--warna-border); border-radius: 6px; width: fit-content; }
-#clockLbl { font-family: var(--font-judul); font-size: 12px; letter-spacing: 2px; color: #5a8ab0; font-weight: 700; }
-.clock-main { display: flex; align-items: baseline; gap: 8px; }
-#clockInput { width: 230px; text-align: center; font-family: var(--font-judul); font-size: 58px; font-weight: 700; line-height: 1.05;
+#clockNote { width: 360px; max-width: 80vw; text-align: center; font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px;
+    color: #9fc3e6; background: transparent; border: 1px solid transparent; border-radius: 4px; padding: 1px 6px; }
+#clockNote::placeholder { color: #3f5a7a; }
+#clockNote:hover { border-color: var(--warna-border); }
+#clockNote:focus { outline: none; border-color: var(--warna-aksen); background: #0a1828; color: #fff; }
+.clock-main { display: flex; align-items: baseline; }
+#clockInput { width: 230px; text-align: center; font-family: var(--font-judul); font-size: 58px; font-weight: 700; line-height: 1.0;
     color: var(--warna-aksen); background: transparent; border: 2px solid transparent; border-radius: 6px; letter-spacing: 3px; padding: 0 6px; }
 #clockInput:hover { border-color: var(--warna-border); }
 #clockInput:focus { outline: none; border-color: var(--warna-aksen); background: #0a1828; }
 #clockInput.kosong { color: #3a4f6a; }
 #clockInput::placeholder { color: #3a4f6a; }
-#clockDay { font-family: var(--font-judul); font-size: 15px; font-weight: 700; color: #7dffb0; min-width: 34px; }
-#clockMiss { font-size: 11px; color: #ffb84d; min-height: 14px; max-width: 520px; text-align: center; }
+#clockDay { display: none; }  /* tulisan "+N hari" disembunyikan; perhitungan harinya (_mtAbs) tetap jalan */
+/* info di sebelah kanan tombol redo tengah (tidak menggeser posisi tombol) */
+#clockSide { display: none; position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 12px;
+    align-items: center; gap: 10px; white-space: nowrap; max-width: 40vw; overflow: hidden; }
+#clockMiss { font-size: 11px; color: #ffb84d; }
 #clockMiss a { color: #ffd48a; cursor: pointer; text-decoration: underline; margin: 0 2px; }
 .clock-hint { font-size: 10px; color: #4f6d8f; }
 
@@ -726,15 +733,14 @@ body.layout-mode .track-slot .slot-drag-handle { display: flex; }
             <div id="presKet1" class="pres-ket-row kosong">— mode briefing nonaktif —</div>
         </div>
         <button class="btn-undo" id="btnRedo2" onclick="redoPres()" title="Redo / Gerakan Berikutnya (→ )" disabled>↪</button>
+        <div id="clockSide"><span id="clockMiss"></span><span class="clock-hint">T = jam · K = keterangan</span></div>
     </div>
     <span id="layoutLabel">[ MODE ATUR POSISI — Drag ⠿ untuk pindahkan slot ]</span>
 </div>
 
 <div id="clockBox">
-    <div id="clockLbl">GERAKAN 0</div>
+    <input id="clockNote" type="text" maxlength="80" placeholder="keterangan (opsional)…" autocomplete="off" spellcheck="false" title="Keterangan untuk jam ini (tekan K)">
     <div class="clock-main"><input id="clockInput" type="text" maxlength="5" inputmode="numeric" placeholder="--:--" autocomplete="off" spellcheck="false"><span id="clockDay"></span></div>
-    <div id="clockMiss"></div>
-    <div class="clock-hint">klik jam atau tekan <b>T</b> untuk mengisi · <b>Enter</b> simpan · kosongkan lalu Enter untuk menghapus</div>
 </div>
 <div class="map-wrapper">
     <div class="emplasemen-container" id="map"></div>
@@ -1238,9 +1244,10 @@ function toggleKustomPanel() {
 
 // ══ UNDO / REDO ══
 let moveTimes = {};      // jam tiap gerakan: { nomorGerakan: menit-sejak-00:00 (0..1439) }
+let moveNotes = {};      // keterangan manual tiap gerakan: { nomorGerakan: teks }
 let _clockOn = false;    // kotak jam tampil? (default tidak)
-function _mtClone() { const o={}; for (const k of Object.keys(moveTimes)) if (+k<=moveCount) o[k]=moveTimes[k]; return o; }
-function snapshotForHistory() { return { tracks:deepClone(trackConfigs), moveCount, colors:deepClone(unitColors), midLines:[...moveMidLines], rightLines:[...moveRightLines], agoBuffer:_agoBuffer, dipoBuffer:_dipoBuffer, dipoKetPending:_dipoKetPending?deepClone(_dipoKetPending):null, transitAsalBuffer:_transitAsalBuffer, moveTimes:_mtClone(), ketLines:deepClone(ketLines), pernah:deepClone(keretaPernahDibawa) }; }
+function _mtClone(m) { const o={}; for (const k of Object.keys(m)) if (+k<=moveCount) o[k]=m[k]; return o; }
+function snapshotForHistory() { return { tracks:deepClone(trackConfigs), moveCount, colors:deepClone(unitColors), midLines:[...moveMidLines], rightLines:[...moveRightLines], agoBuffer:_agoBuffer, dipoBuffer:_dipoBuffer, dipoKetPending:_dipoKetPending?deepClone(_dipoKetPending):null, transitAsalBuffer:_transitAsalBuffer, moveTimes:_mtClone(moveTimes), moveNotes:_mtClone(moveNotes), ketLines:deepClone(ketLines), pernah:deepClone(keretaPernahDibawa) }; }
 function pushHistory() { undoStack.push(snapshotForHistory()); if (undoStack.length>HISTORY_MAX) undoStack.shift(); redoStack=[]; updateUndoButtons(); _saveUndoRedo(); }
 function updateUndoButtons() {
     const u=document.getElementById('btnUndo'), r=document.getElementById('btnRedo');
@@ -1248,8 +1255,8 @@ function updateUndoButtons() {
     [u,u2].forEach(b=>{ if(!b) return; b.disabled=undoStack.length===0; b.classList.toggle('can-act',undoStack.length>0); });
     [r,r2].forEach(b=>{ if(!b) return; b.disabled=redoStack.length===0; b.classList.toggle('can-act',redoStack.length>0); });
 }
-function undo() { if(!undoStack.length) return; redoStack.push(snapshotForHistory()); const s=undoStack.pop(); trackConfigs=s.tracks; moveCount=s.moveCount; unitColors=s.colors||{}; if(s.midLines!==undefined){moveMidLines=s.midLines;moveRightLines=s.rightLines;_agoBuffer=s.agoBuffer||null;_dipoBuffer=s.dipoBuffer||null;_dipoKetPending=s.dipoKetPending||null;_transitAsalBuffer=s.transitAsalBuffer!==undefined?s.transitAsalBuffer:null;moveTimes=s.moveTimes?deepClone(s.moveTimes):{};if(s.ketLines!==undefined){ketLines=s.ketLines;_rebuildKetDOM();_saveKet();}if(s.pernah!==undefined)keretaPernahDibawa=s.pernah;rebuildMoveLogs();} selectedUnits=[]; fromTrack=null; addLog(`↩ Undo — gerakan ${moveCount}`,'edit'); updateUndoButtons(); _saveUndoRedo(); autoSave(); render(); }
-function redo() { if(!redoStack.length) return; undoStack.push(snapshotForHistory()); const s=redoStack.pop(); trackConfigs=s.tracks; moveCount=s.moveCount; unitColors=s.colors||{}; if(s.midLines!==undefined){moveMidLines=s.midLines;moveRightLines=s.rightLines;_agoBuffer=s.agoBuffer||null;_dipoBuffer=s.dipoBuffer||null;_dipoKetPending=s.dipoKetPending||null;_transitAsalBuffer=s.transitAsalBuffer!==undefined?s.transitAsalBuffer:null;moveTimes=s.moveTimes?deepClone(s.moveTimes):{};if(s.ketLines!==undefined){ketLines=s.ketLines;_rebuildKetDOM();_saveKet();}if(s.pernah!==undefined)keretaPernahDibawa=s.pernah;rebuildMoveLogs();} selectedUnits=[]; fromTrack=null; addLog(`↪ Redo — gerakan ${moveCount}`,'edit'); updateUndoButtons(); _saveUndoRedo(); autoSave(); render(); }
+function undo() { if(!undoStack.length) return; redoStack.push(snapshotForHistory()); const s=undoStack.pop(); trackConfigs=s.tracks; moveCount=s.moveCount; unitColors=s.colors||{}; if(s.midLines!==undefined){moveMidLines=s.midLines;moveRightLines=s.rightLines;_agoBuffer=s.agoBuffer||null;_dipoBuffer=s.dipoBuffer||null;_dipoKetPending=s.dipoKetPending||null;_transitAsalBuffer=s.transitAsalBuffer!==undefined?s.transitAsalBuffer:null;moveTimes=s.moveTimes?deepClone(s.moveTimes):{};moveNotes=s.moveNotes?deepClone(s.moveNotes):{};if(s.ketLines!==undefined){ketLines=s.ketLines;_rebuildKetDOM();_saveKet();}if(s.pernah!==undefined)keretaPernahDibawa=s.pernah;rebuildMoveLogs();} selectedUnits=[]; fromTrack=null; addLog(`↩ Undo — gerakan ${moveCount}`,'edit'); updateUndoButtons(); _saveUndoRedo(); autoSave(); render(); }
+function redo() { if(!redoStack.length) return; undoStack.push(snapshotForHistory()); const s=redoStack.pop(); trackConfigs=s.tracks; moveCount=s.moveCount; unitColors=s.colors||{}; if(s.midLines!==undefined){moveMidLines=s.midLines;moveRightLines=s.rightLines;_agoBuffer=s.agoBuffer||null;_dipoBuffer=s.dipoBuffer||null;_dipoKetPending=s.dipoKetPending||null;_transitAsalBuffer=s.transitAsalBuffer!==undefined?s.transitAsalBuffer:null;moveTimes=s.moveTimes?deepClone(s.moveTimes):{};moveNotes=s.moveNotes?deepClone(s.moveNotes):{};if(s.ketLines!==undefined){ketLines=s.ketLines;_rebuildKetDOM();_saveKet();}if(s.pernah!==undefined)keretaPernahDibawa=s.pernah;rebuildMoveLogs();} selectedUnits=[]; fromTrack=null; addLog(`↪ Redo — gerakan ${moveCount}`,'edit'); updateUndoButtons(); _saveUndoRedo(); autoSave(); render(); }
 document.addEventListener('keydown',(e)=>{ const t=document.activeElement.tagName; if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return; if(e.ctrlKey&&!e.shiftKey&&e.key==='z'){e.preventDefault();undoPres();} if(e.ctrlKey&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redoPres();} if(e.key==='ArrowLeft'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();undoPres();} if(e.key==='ArrowRight'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();redoPres();} });
 
 // ══ HELPERS ══
@@ -1965,9 +1972,9 @@ function confirmEditTrack() { const units=trackConfigs[popupTrack].units; let c=
 const STORAGE_KEY='langsir_ketapang_v8';
 const UNDO_STORAGE_KEY='langsir_undo_v8';
 const REDO_STORAGE_KEY='langsir_redo_v8';
-function getSnapshot() { const s={}; for(const[k,v]of Object.entries(trackConfigs)) s[k]={units:[...v.units],x:v.x,y:v.y,w:v.w}; return{tracks:s,moveCount,colors:deepClone(unitColors),midLines:[...moveMidLines],rightLines:[...moveRightLines],pernah:deepClone(keretaPernahDibawa),transitAsalBuffer:_transitAsalBuffer,moveTimes:deepClone(moveTimes),savedAt:new Date().toISOString()}; }
-function getExportSnapshot() { const s={}; for(const[k,v]of Object.entries(trackConfigs)) s[k]={units:[...v.units],x:v.x,y:v.y,w:v.w}; return{tracks:s,moveCount,colors:deepClone(unitColors),savedAt:new Date().toISOString(),undoStack:deepClone(undoStack),redoStack:deepClone(redoStack),midLines:[...moveMidLines],rightLines:[...moveRightLines],ketLines:deepClone(ketLines),pernah:deepClone(keretaPernahDibawa),transitAsalBuffer:_transitAsalBuffer,moveTimes:deepClone(moveTimes)}; }
-function applySnapshot(snap) { for(const[k,v]of Object.entries(snap.tracks)){if(!trackConfigs[k])continue;trackConfigs[k].units=[...(v.units||[])];if(v.x!==undefined){trackConfigs[k].x=v.x;trackConfigs[k].westX=v.x;}if(v.y!==undefined)trackConfigs[k].y=v.y;if(v.w!==undefined){trackConfigs[k].w=v.w;trackConfigs[k].eastX=v.x+v.w;}} moveCount=snap.moveCount||0; moveTimes=snap.moveTimes?deepClone(snap.moveTimes):{}; unitColors=snap.colors?deepClone(snap.colors):{}; if(snap.undoStack!==undefined){undoStack=snap.undoStack;redoStack=snap.redoStack||[];updateUndoButtons();} if(snap.midLines!==undefined){moveMidLines=snap.midLines;moveRightLines=snap.rightLines||[];rebuildMoveLogs();} if(snap.pernah!==undefined){keretaPernahDibawa=deepClone(snap.pernah);} if(snap.transitAsalBuffer!==undefined){_transitAsalBuffer=snap.transitAsalBuffer;} if(snap.ketLines!==undefined){ketLines=snap.ketLines;_rebuildKetDOM();_saveKet();} }
+function getSnapshot() { const s={}; for(const[k,v]of Object.entries(trackConfigs)) s[k]={units:[...v.units],x:v.x,y:v.y,w:v.w}; return{tracks:s,moveCount,colors:deepClone(unitColors),midLines:[...moveMidLines],rightLines:[...moveRightLines],pernah:deepClone(keretaPernahDibawa),transitAsalBuffer:_transitAsalBuffer,moveTimes:deepClone(moveTimes),moveNotes:deepClone(moveNotes),savedAt:new Date().toISOString()}; }
+function getExportSnapshot() { const s={}; for(const[k,v]of Object.entries(trackConfigs)) s[k]={units:[...v.units],x:v.x,y:v.y,w:v.w}; return{tracks:s,moveCount,colors:deepClone(unitColors),savedAt:new Date().toISOString(),undoStack:deepClone(undoStack),redoStack:deepClone(redoStack),midLines:[...moveMidLines],rightLines:[...moveRightLines],ketLines:deepClone(ketLines),pernah:deepClone(keretaPernahDibawa),transitAsalBuffer:_transitAsalBuffer,moveTimes:deepClone(moveTimes),moveNotes:deepClone(moveNotes)}; }
+function applySnapshot(snap) { for(const[k,v]of Object.entries(snap.tracks)){if(!trackConfigs[k])continue;trackConfigs[k].units=[...(v.units||[])];if(v.x!==undefined){trackConfigs[k].x=v.x;trackConfigs[k].westX=v.x;}if(v.y!==undefined)trackConfigs[k].y=v.y;if(v.w!==undefined){trackConfigs[k].w=v.w;trackConfigs[k].eastX=v.x+v.w;}} moveCount=snap.moveCount||0; moveTimes=snap.moveTimes?deepClone(snap.moveTimes):{}; moveNotes=snap.moveNotes?deepClone(snap.moveNotes):{}; unitColors=snap.colors?deepClone(snap.colors):{}; if(snap.undoStack!==undefined){undoStack=snap.undoStack;redoStack=snap.redoStack||[];updateUndoButtons();} if(snap.midLines!==undefined){moveMidLines=snap.midLines;moveRightLines=snap.rightLines||[];rebuildMoveLogs();} if(snap.pernah!==undefined){keretaPernahDibawa=deepClone(snap.pernah);} if(snap.transitAsalBuffer!==undefined){_transitAsalBuffer=snap.transitAsalBuffer;} if(snap.ketLines!==undefined){ketLines=snap.ketLines;_rebuildKetDOM();_saveKet();} }
 function autoSave() { try{localStorage.setItem(STORAGE_KEY,JSON.stringify(getSnapshot()));}catch(_){} }
 function _saveUndoRedo() {
     try { localStorage.setItem(UNDO_STORAGE_KEY, JSON.stringify(undoStack)); } catch(_) {}
@@ -2465,7 +2472,7 @@ function resetMoveLogs() {
     moveMidLines = []; moveRightLines = [];
     _agoBuffer = null; _dipoBuffer = null; _dipoKetPending = null; _transitAsalBuffer = null;
     keretaPernahDibawa = {};
-    moveTimes = {};
+    moveTimes = {}; moveNotes = {};
     const midEl = document.getElementById('logMid'), rightEl = document.getElementById('logRight');
     if (midEl) midEl.innerHTML = '<div class="log-entry log-info log-placeholder" style="font-style:italic">Gerakan akan tercatat di sini...</div>';
     if (rightEl) rightEl.innerHTML = '<div class="log-entry log-info log-placeholder" style="font-style:italic">Gerakan (tanpa 8E AGO) akan tercatat di sini...</div>';
@@ -3390,17 +3397,20 @@ function _mtAbs(n) { let last=null, abs=null;
         if (last!=null && abs < last-720) abs += 1440;
         last = abs; if (i===n) return abs; }
     return null; }
-// Simpan jam untuk gerakan n (hm = menit-sejak-00:00; null = hapus). Perubahan dirambatkan ke riwayat undo/redo
-// supaya jam yang diisi belakangan tidak hilang saat maju/mundur.
-function setMoveTime(n, hm) {
-    const v = hm;   // null = hapus
-    if (v != null) moveTimes[n] = v; else delete moveTimes[n];
-    const apply = s => { if (!s.moveTimes) s.moveTimes = {}; if (v==null) delete s.moveTimes[n]; else s.moveTimes[n] = v; };
+// Simpan jam / keterangan untuk gerakan n. field: 'moveTimes' | 'moveNotes'; nilai kosong/null = hapus.
+// Perubahan dirambatkan ke riwayat undo/redo supaya isian yang dibuat belakangan tidak hilang saat maju/mundur.
+function _mtSet(field, n, v) {
+    const empty = (v==null || v==='');
+    const cur = field==='moveTimes' ? moveTimes : moveNotes;
+    if (empty) delete cur[n]; else cur[n] = v;
+    const apply = s => { if (!s[field]) s[field] = {}; if (empty) delete s[field][n]; else s[field][n] = v; };
     let pm = moveCount;
     for (let i=undoStack.length-1;i>=0;i--) { const s=undoStack[i]; if (s.moveCount>pm) break; pm=s.moveCount; if (s.moveCount>=n) apply(s); }
     redoStack.forEach(s => { if (s.moveCount>=n) apply(s); });
     _saveUndoRedo(); autoSave();
 }
+function setMoveTime(n, hm)  { _mtSet('moveTimes', n, hm); }
+function setMoveNote(n, txt) { _mtSet('moveNotes', n, txt); }
 function gotoMove(n) {
     // Undo/redo juga mencatat aksi non-gerakan (mis. ganti warna), jadi satu langkah belum tentu mengubah nomor gerakan.
     let guard = 0;
@@ -3411,24 +3421,26 @@ function toggleJam() {
     _clockOn = !_clockOn;
     const box = document.getElementById('clockBox'), btn = document.getElementById('btnJam');
     if (box) box.style.display = _clockOn ? 'flex' : 'none';
+    const side = document.getElementById('clockSide'); if (side) side.style.display = _clockOn ? 'flex' : 'none';
     if (btn) btn.classList.toggle('active', _clockOn);
     updateClockBox();
 }
 function updateClockBox() {
     if (!_clockOn) return;
-    const inp = document.getElementById('clockInput'); if (!inp) return;
+    const inp = document.getElementById('clockInput'), note = document.getElementById('clockNote'); if (!inp || !note) return;
     const n = moveCount, v = moveTimes[n];
     if (document.activeElement !== inp) inp.value = v!=null ? _mtFmt(v) : '';
+    if (document.activeElement !== note) note.value = moveNotes[n] || '';
     inp.classList.toggle('kosong', v==null);
-    document.getElementById('clockLbl').textContent = n===0 ? 'AWAL — SEBELUM GERAKAN 1' : 'GERAKAN ' + n;
+    // Hari ke-berapa (mis. lewat tengah malam) tetap dihitung; tulisannya disembunyikan lewat CSS (#clockDay).
     const ab = v!=null ? _mtAbs(n) : null;
     document.getElementById('clockDay').textContent = (ab!=null && ab>=1440) ? '+' + Math.floor(ab/1440) + ' hari' : '';
     const miss = []; for (let i=1;i<=n;i++) if (moveTimes[i]==null) miss.push(i);
-    const el = document.getElementById('clockMiss');
-    el.innerHTML = miss.length ? '⚠ belum ada jam: ' + miss.slice(0,12).map(i=>`<a onclick="gotoMove(${i})">${i}</a>`).join(' ') + (miss.length>12?' …':'') : '';
+    document.getElementById('clockMiss').innerHTML = miss.length ? '⚠ belum ada jam: ' + miss.slice(0,8).map(i=>`<a onclick="gotoMove(${i})">${i}</a>`).join(' ') + (miss.length>8?' …':'') : '';
 }
 (function initClock() {
     const inp = document.getElementById('clockInput'); if (!inp) return;
+    const note = document.getElementById('clockNote');
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') inp.blur(); if (e.key==='Escape') { inp.value=''; inp.blur(); updateClockBox(); } });
     inp.addEventListener('change', () => {
         const txt = inp.value.trim();
@@ -3437,10 +3449,16 @@ function updateClockBox() {
         updateClockBox();
     });
     inp.addEventListener('blur', updateClockBox);
+    if (note) {
+        note.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') note.blur(); if (e.key==='Escape') { note.value = moveNotes[moveCount]||''; note.blur(); } });
+        note.addEventListener('change', () => { setMoveNote(moveCount, note.value.trim()); updateClockBox(); });
+        note.addEventListener('blur', updateClockBox);
+    }
     document.addEventListener('keydown', e => {
         if (!_clockOn || e.ctrlKey || e.altKey || e.metaKey) return;
         const t = document.activeElement.tagName; if (t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return;
         if (e.key==='t' || e.key==='T') { e.preventDefault(); inp.focus(); inp.select(); }
+        if ((e.key==='k' || e.key==='K') && note) { e.preventDefault(); note.focus(); note.select(); }
     });
 })();
 (function hookRender() { const _r = render; render = function() { _r.apply(this, arguments); try { updateClockBox(); } catch(_) {} }; })();
