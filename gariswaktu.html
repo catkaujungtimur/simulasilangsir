@@ -759,8 +759,9 @@ body.layout-mode .track-slot .slot-drag-handle { display: flex; }
     <button class="clk-btn" id="vpStart" onclick="stopPlay();gotoStep(0)" title="Ke langkah paling awal (Home)">⏮ AWAL</button>
     <button class="clk-btn" id="vpPlay" onclick="togglePlay()" title="Putar otomatis / jeda (Spasi)">▶ PUTAR</button>
     <label>tiap <select id="vpSpeed"><option value="0.5">0,5</option><option value="1">1</option><option value="1.5">1,5</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select> dtk</label>
+    <button class="clk-btn" id="vpPause" style="display:none" onclick="togglePause()" title="Jeda / lanjut rekaman (P). Bagian yang dijeda tidak masuk video.">⏸ JEDA REKAM</button>
     <button class="clk-btn rec" id="vpRec" onclick="toggleRec()" title="Mulai / hentikan perekaman layar tab ini (R)">⏺ REKAM</button>
-    <span class="vp-keys">Spasi = putar/jeda · R = rekam/stop · Home = ke awal</span>
+    <span class="vp-keys">Spasi = putar/jeda · R = rekam/stop · P = jeda rekam · Home = ke awal</span>
 </div>
 <div id="clockBox">
     <input id="clockNote" type="text" maxlength="80" placeholder="keterangan (opsional)…" autocomplete="off" spellcheck="false" title="Keterangan untuk jam ini (tekan K)">
@@ -2016,7 +2017,7 @@ function _loadUndoRedo() {
 function saveTemplate() { autoSave(); addLog('💾 Tersimpan','info'); const b=document.querySelector('.btn-save'); if(b){b.innerText='✅ TERSIMPAN';setTimeout(()=>b.innerText='💾 SIMPAN',1500);} }
 function loadTemplate() { const raw=localStorage.getItem(STORAGE_KEY); if(!raw){addLog('Tidak ada template tersimpan.','err');return;} try{const snap=JSON.parse(raw);applySnapshot(snap);selectedUnits=[];fromTrack=null;addLog(`📂 Dimuat (${new Date(snap.savedAt).toLocaleString('id-ID')})`,'info');render();}catch(e){addLog('Gagal memuat template.','err');} }
 function exportJSON(suffix) { const blob=new Blob([JSON.stringify(getExportSnapshot(),null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob),a=document.createElement('a'); a.href=url; a.download=`langsir_ktg_${new Date().toISOString().slice(0,10)}${suffix?'_'+suffix:''}.json`; a.click(); URL.revokeObjectURL(url); addLog('⬇ Export JSON selesai','info'); }
-function importJSON(e) { const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{applySnapshot(JSON.parse(ev.target.result));selectedUnits=[];fromTrack=null;updateUndoButtons();addLog(`⬆ Import: ${file.name}`,'info');render();stopPlay();try{if(_recording)gotoStep(0);}catch(_){}}catch(_){addLog('Gagal import.','err');}};r.readAsText(file);e.target.value=''; }
+function importJSON(e) { const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{applySnapshot(JSON.parse(ev.target.result));selectedUnits=[];fromTrack=null;updateUndoButtons();addLog(`⬆ Import: ${file.name}`,'info');render();stopPlay();try{if(_recording)gotoStep(0);}catch(_){} if(_autoPaused)setTimeout(resumeRec,400);}catch(_){addLog('Gagal import.','err');}};r.readAsText(file);e.target.value=''; }
 function confirmReset() { if(!confirm('Reset ke kondisi awal?'))return;pushHistory();trackConfigs=deepClone(DEFAULT_TRACKS);selectedUnits=[];fromTrack=null;moveCount=0;unitColors={};resetMoveLogs();addLog('↺ Reset ke kondisi awal.','info');_saveUndoRedo();updateUndoButtons();autoSave();render();_presReset(); }
 
 // ── RESET HITUNGAN SAJA ──
@@ -3559,14 +3560,17 @@ function updateClockBox() {
     });
 })();
 // ══ 🎬 PUTAR OTOMATIS & REKAM VIDEO ══
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b && /importFile/.test(b.getAttribute('onclick')||'')) pauseRec(true); }, true);
+document.addEventListener('cancel', e => { if (e.target && e.target.id==='importFile' && _autoPaused) resumeRec(); }, true);
 // Putar otomatis melangkah maju (↪) tiap N detik. Rekam memakai perekaman layar tab ini (Chrome/Edge di komputer) dan TIDAK terputus
 // saat kamu IMPORT file dinas berikutnya, karena halamannya tidak dimuat ulang: satu rekaman = satu video utuh sampai kamu hentikan.
-let _playTimer = null, _recording = false, _rec = null, _recStream = null, _recChunks = [];
+let _paused = false, _autoPaused = false, _playTimer = null, _recording = false, _rec = null, _recStream = null, _recChunks = [];
 const _origTitle = document.title;
 function _vidUpdate() {
-    const p = document.getElementById('vidPanel'); if (p) p.style.display = (_clockOn && !_recording) ? 'flex' : 'none';
+    const p = document.getElementById('vidPanel'); if (p) p.style.display = (_clockOn && (!_recording || _paused)) ? 'flex' : 'none';
     const b = document.getElementById('vpPlay'); if (b) b.textContent = _playTimer!=null ? '⏸ JEDA' : '▶ PUTAR';
     const r = document.getElementById('vpRec'); if (r) r.textContent = _recording ? '⏹ STOP' : '⏺ REKAM';
+    const q = document.getElementById('vpPause'); if (q) { q.style.display = _recording ? '' : 'none'; q.textContent = _paused ? '▶ LANJUT REKAM' : '⏸ JEDA REKAM'; }
 }
 function stopPlay() { if (_playTimer!=null) { clearTimeout(_playTimer); _playTimer = null; } _vidUpdate(); }
 function _playTick() {
@@ -3579,8 +3583,11 @@ async function startRec() {
     if (_recording) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
         alert('Perekaman layar tidak didukung di browser ini.\nGunakan Chrome/Edge di komputer, atau perekam layar bawaan HP.'); return; }
-    try { _recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' }); }
+    try { _recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, displaySurface: 'browser' }, audio: false, monitorTypeSurfaces: 'exclude', preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' }); }
     catch (_) { return; }   // dibatalkan
+    { const ds = (_recStream.getVideoTracks()[0].getSettings() || {}).displaySurface;   // hanya TAB yang boleh direkam
+      if (ds && ds !== 'browser') { _recStream.getTracks().forEach(t => t.stop()); _recStream = null;
+        alert('Yang dipilih bukan TAB (layar penuh / jendela).\nSupaya tab lain dan desktop tidak ikut terekam, ulangi dan pilih tab "Simulator Langsir" di bagian Tab Chrome.'); return; } }
     const mime = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
     _recChunks = [];
     _rec = new MediaRecorder(_recStream, mime ? { mimeType: mime, videoBitsPerSecond: 3000000 } : { videoBitsPerSecond: 3000000 });
@@ -3593,7 +3600,7 @@ async function startRec() {
 }
 function stopRec() {
     if (!_recording) return;
-    _recording = false; document.title = _origTitle;
+    _recording = false; _paused = false; _autoPaused = false; document.title = _origTitle;
     try { if (_rec && _rec.state !== 'inactive') _rec.stop(); } catch (_) {}
     try { _recStream && _recStream.getTracks().forEach(t => t.stop()); } catch (_) {}
     _vidUpdate();
@@ -3607,10 +3614,21 @@ function _finishRec() {
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     addLog('🎬 Video tersimpan (' + (blob.size/1048576).toFixed(1) + ' MB)','info');
 }
+function pauseRec(auto) {
+    if (!_recording || _paused || !_rec || _rec.state !== 'recording') return;
+    _rec.pause(); _paused = true; _autoPaused = !!auto; document.title = '⏸ DIJEDA — ' + _origTitle; _vidUpdate();
+}
+function resumeRec() {
+    if (!_recording || !_paused) return;
+    try { _rec.resume(); } catch (_) {}
+    _paused = false; _autoPaused = false; document.title = '⏺ MEREKAM — ' + _origTitle; _vidUpdate();
+}
+function togglePause() { if (_paused) resumeRec(); else pauseRec(false); }
 function toggleRec() { if (_recording) stopRec(); else startRec(); }
 document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     const t = document.activeElement.tagName; if (t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return;
+    if ((e.key==='p' || e.key==='P') && _recording) { e.preventDefault(); togglePause(); return; }
     if (e.key==='r' || e.key==='R') { if (_clockOn || _recording) { e.preventDefault(); toggleRec(); } }
     else if (_clockOn && e.key===' ') { e.preventDefault(); if (t==='BUTTON') document.activeElement.blur(); togglePlay(); }
     else if (_clockOn && e.key==='Home') { e.preventDefault(); stopPlay(); gotoStep(0); }
