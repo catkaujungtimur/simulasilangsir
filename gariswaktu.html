@@ -130,6 +130,8 @@ body { font-family: var(--font-sans); background: var(--warna-bg-halaman); color
 .btn-reset  { background: var(--warna-bahaya); color: #fff; }
 .btn-reset-count { background: #4a2800; color: #f5a623; border: 1px solid #8a4800; }
 .btn-reset-count:hover { background: #6a3800 !important; }
+.btn-reset-undo { background: #3a1620; color: #ff9a9a; border: 1px solid #7a2a2a; }
+.btn-reset-undo:hover { background: #55202e !important; }
 .btn-ctx-toggle { background: #1a3a5a; color: #5dade2; }
 .btn-ctx-toggle.ctx-off { background: #2a1a1a; color: #e74c3c; text-decoration: line-through; }
 .btn-lepas-drag { background: #1a3a2a; color: #2ecc71; }
@@ -245,6 +247,16 @@ body { font-family: var(--font-sans); background: var(--warna-bg-halaman); color
 .clk-btn { font-family: inherit; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 3px; border: 1px solid #2a4a7a; background: #17304f; color: #9fd0ff; cursor: pointer; }
 .clk-btn:hover { background: #1f4170; }
 .clk-btn.del { border-color: #7a2a2a; background: #3a1620; color: #ff9a9a; }
+.clk-btn.rec { border-color: #7a2a2a; background: #3a1620; color: #ff9a9a; }
+#clkLeft { font-size: 11px; font-weight: 700; color: #7fb2e5; cursor: help; }
+#clkLeft.waspada { color: #ffb84d; }
+#clkLeft.bahaya { color: #ff6b6b; }
+/* panel video (hanya tampil di mode jam, disembunyikan otomatis saat merekam supaya video bersih) */
+#vidPanel { display: none; position: fixed; right: 10px; bottom: 10px; z-index: 900; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 94vw;
+    background: rgba(7,16,28,.94); border: 1px solid var(--warna-border); border-radius: 8px; padding: 6px 9px; font-size: 11px; color: #9fc3e6; box-shadow: 0 2px 14px rgba(0,0,0,.55); }
+#vidPanel select { background: #0a1828; color: #9fd0ff; border: 1px solid #2a4a7a; border-radius: 3px; font-size: 11px; padding: 1px 2px; }
+#vidPanel .vp-title { font-weight: 700; letter-spacing: 1px; color: #f5a623; }
+#vidPanel .vp-keys { flex-basis: 100%; text-align: right; font-size: 10px; color: #4f6d8f; }
 #clockMiss { font-size: 11px; color: #ffb84d; }
 #clockMiss a { color: #ffd48a; cursor: pointer; text-decoration: underline; margin: 0 2px; }
 .clock-hint { font-size: 10px; color: #4f6d8f; }
@@ -737,11 +749,19 @@ body.layout-mode .track-slot .slot-drag-handle { display: flex; }
             <div id="presKet1" class="pres-ket-row kosong">— mode briefing nonaktif —</div>
         </div>
         <button class="btn-undo" id="btnRedo2" onclick="redoPres()" title="Redo / Gerakan Berikutnya (→ )" disabled>↪</button>
-        <div id="clockSide"><button class="clk-btn" id="clkIns" onclick="insertStep()" title="Sisipkan langkah keterangan baru tepat setelah langkah ini (sarana tidak berubah). Tombol I">➕ SISIPKAN</button><button class="clk-btn del" id="clkDel" onclick="deleteStep()" style="display:none" title="Hapus langkah sisipan ini">🗑 HAPUS</button><span id="clockMiss"></span><span class="clock-hint">T jam · K ket · I sisip</span></div>
+        <div id="clockSide"><button class="clk-btn" id="clkIns" onclick="insertStep()" title="Sisipkan langkah keterangan baru tepat setelah langkah ini (sarana tidak berubah). Tombol I">➕ SISIPKAN</button><button class="clk-btn del" id="clkDel" onclick="deleteStep()" style="display:none" title="Hapus langkah sisipan ini">🗑 HAPUS</button><span id="clkLeft"></span><span id="clockMiss"></span><span class="clock-hint">T jam · K ket · I sisip</span></div>
     </div>
     <span id="layoutLabel">[ MODE ATUR POSISI — Drag ⠿ untuk pindahkan slot ]</span>
 </div>
 
+<div id="vidPanel">
+    <span class="vp-title">🎬 VIDEO</span>
+    <button class="clk-btn" id="vpStart" onclick="stopPlay();gotoStep(0)" title="Ke langkah paling awal (Home)">⏮ AWAL</button>
+    <button class="clk-btn" id="vpPlay" onclick="togglePlay()" title="Putar otomatis / jeda (Spasi)">▶ PUTAR</button>
+    <label>tiap <select id="vpSpeed"><option value="0.5">0,5</option><option value="1">1</option><option value="1.5">1,5</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="6">6</option></select> dtk</label>
+    <button class="clk-btn rec" id="vpRec" onclick="toggleRec()" title="Mulai / hentikan perekaman layar tab ini (R)">⏺ REKAM</button>
+    <span class="vp-keys">Spasi = putar/jeda · R = rekam/stop · Home = ke awal</span>
+</div>
 <div id="clockBox">
     <input id="clockNote" type="text" maxlength="80" placeholder="keterangan (opsional)…" autocomplete="off" spellcheck="false" title="Keterangan untuk jam ini (tekan K)">
     <div class="clock-main"><input id="clockInput" type="text" maxlength="5" inputmode="numeric" placeholder="--:--" autocomplete="off" spellcheck="false"><span id="clockDay"></span></div>
@@ -816,6 +836,7 @@ const MENU_VISIBILITY = {
     showDividers: true,   // garis pemisah | antar kelompok
     briefing:      true,   // 🎬 MODE BRIEFING
     jam:           true,   // 🕐 JAM — kotak jam garis waktu (default tersembunyi)
+    resetUndo:     true,   // 🧹 RESET UNDO — kosongkan riwayat (export otomatis)
 };
 
 // ╔══════════════════════════════════════════════════════════╗
@@ -1017,6 +1038,7 @@ function buildHeader() {
     btn('btn-reset','','confirmReset()','↺ RESET',MENU_VISIBILITY.reset);
     if (MENU_VISIBILITY.showDividers) hdr.insertAdjacentHTML('beforeend','<div class="hdr-divider"></div>');
     hdr.insertAdjacentHTML('beforeend',`<button class="hdr-btn btn-reset-count" id="btnResetCount" onclick="confirmResetCount()" title="Reset hitungan gerakan saja (posisi kereta tidak berubah)">↺ RESET HITUNGAN</button>`);
+    if (MENU_VISIBILITY.resetUndo) hdr.insertAdjacentHTML('beforeend',`<button class="hdr-btn btn-reset-undo" id="btnResetUndo" onclick="confirmResetUndo()" title="Kosongkan riwayat undo (file export diunduh otomatis lebih dulu). Posisi kereta tetap, hitungan jadi 0.">🧹 RESET UNDO</button>`);
     if (MENU_VISIBILITY.showDividers) hdr.insertAdjacentHTML('beforeend','<div class="hdr-divider"></div>');
     hdr.insertAdjacentHTML('beforeend',`<button class="btn-undo" id="btnRedo" onclick="redoPres()" title="Redo (Ctrl+Y / →)" disabled>↪</button>`);
     if (MENU_VISIBILITY.menuKlik) hdr.insertAdjacentHTML('beforeend',`<button class="hdr-btn btn-ctx-toggle" id="btnCtxToggle" onclick="toggleCtxEnabled()" title="Aktifkan/nonaktifkan menu klik kanan">☰ MENU KLIK</button>`);
@@ -1993,8 +2015,8 @@ function _loadUndoRedo() {
 }
 function saveTemplate() { autoSave(); addLog('💾 Tersimpan','info'); const b=document.querySelector('.btn-save'); if(b){b.innerText='✅ TERSIMPAN';setTimeout(()=>b.innerText='💾 SIMPAN',1500);} }
 function loadTemplate() { const raw=localStorage.getItem(STORAGE_KEY); if(!raw){addLog('Tidak ada template tersimpan.','err');return;} try{const snap=JSON.parse(raw);applySnapshot(snap);selectedUnits=[];fromTrack=null;addLog(`📂 Dimuat (${new Date(snap.savedAt).toLocaleString('id-ID')})`,'info');render();}catch(e){addLog('Gagal memuat template.','err');} }
-function exportJSON() { const blob=new Blob([JSON.stringify(getExportSnapshot(),null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob),a=document.createElement('a'); a.href=url; a.download=`langsir_ktg_${new Date().toISOString().slice(0,10)}.json`; a.click(); URL.revokeObjectURL(url); addLog('⬇ Export JSON selesai','info'); }
-function importJSON(e) { const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{applySnapshot(JSON.parse(ev.target.result));selectedUnits=[];fromTrack=null;updateUndoButtons();addLog(`⬆ Import: ${file.name}`,'info');render();}catch(_){addLog('Gagal import.','err');}};r.readAsText(file);e.target.value=''; }
+function exportJSON(suffix) { const blob=new Blob([JSON.stringify(getExportSnapshot(),null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob),a=document.createElement('a'); a.href=url; a.download=`langsir_ktg_${new Date().toISOString().slice(0,10)}${suffix?'_'+suffix:''}.json`; a.click(); URL.revokeObjectURL(url); addLog('⬇ Export JSON selesai','info'); }
+function importJSON(e) { const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{applySnapshot(JSON.parse(ev.target.result));selectedUnits=[];fromTrack=null;updateUndoButtons();addLog(`⬆ Import: ${file.name}`,'info');render();stopPlay();try{if(_recording)gotoStep(0);}catch(_){}}catch(_){addLog('Gagal import.','err');}};r.readAsText(file);e.target.value=''; }
 function confirmReset() { if(!confirm('Reset ke kondisi awal?'))return;pushHistory();trackConfigs=deepClone(DEFAULT_TRACKS);selectedUnits=[];fromTrack=null;moveCount=0;unitColors={};resetMoveLogs();addLog('↺ Reset ke kondisi awal.','info');_saveUndoRedo();updateUndoButtons();autoSave();render();_presReset(); }
 
 // ── RESET HITUNGAN SAJA ──
@@ -2011,6 +2033,20 @@ function confirmResetCount() {
     document.getElementById('moveCount').innerText = '0';
     addLog('↺ Hitungan gerakan dinolkan.','info');
     autoSave();
+}
+
+// ── RESET UNDO: kosongkan riwayat (export otomatis lebih dulu). Posisi kereta, nama, dan warna tetap; hitungan jadi 0. ──
+function confirmResetUndo() {
+    if (!confirm('RESET UNDO\n\n1) File export diunduh otomatis lebih dulu.\n2) Riwayat undo/redo DIKOSONGKAN dan hitungan gerakan jadi 0.\n\nPosisi kereta, nama, dan warna tetap. Riwayat yang dikosongkan tidak bisa dikembalikan, kecuali dari file export tadi.\n\nLanjutkan?')) return;
+    exportJSON('sebelum-reset-undo');
+    stopPlay();
+    undoStack = []; redoStack = [];
+    moveCount = 0;
+    resetMoveLogs();                      // log kolom, KET, ingatan gerbong, dan jam/keterangan langkah ini
+    const mc = document.getElementById('moveCount'); if (mc) mc.innerText = '0';
+    selectedUnits = []; fromTrack = null;
+    updateUndoButtons(); _saveUndoRedo(); autoSave(); render(); _presReset();
+    addLog('🧹 Reset undo: riwayat dikosongkan, posisi kereta tetap.','info');
 }
 
 // ── LEPAS DRAG ──
@@ -3468,7 +3504,8 @@ function toggleJam() {
     if (box) box.style.display = _clockOn ? 'flex' : 'none';
     const side = document.getElementById('clockSide'); if (side) side.style.display = _clockOn ? 'flex' : 'none';
     if (btn) btn.classList.toggle('active', _clockOn);
-    updateClockBox();
+    if (!_clockOn) stopPlay();
+    _vidUpdate(); updateClockBox();
 }
 function updateClockBox() {
     if (!_clockOn) return;
@@ -3482,6 +3519,9 @@ function updateClockBox() {
     const ab = _clkAbs();
     document.getElementById('clockDay').textContent = (ab!=null && ab>=1440) ? '+' + Math.floor(ab/1440) + ' hari' : '';
     const del = document.getElementById('clkDel'); if (del) del.style.display = c.ann ? '' : 'none';
+    const left = Math.max(0, HISTORY_MAX - undoStack.length), lk = document.getElementById('clkLeft');
+    if (lk) { lk.textContent = '⏳ sisa ' + left; lk.className = left<=15 ? 'bahaya' : (left<=40 ? 'waspada' : '');
+        lk.title = 'Langkah terpakai: ' + undoStack.length + ' dari ' + HISTORY_MAX + '. Setelah sisa 0, langkah paling awal terhapus dari riwayat (ikut hilang dari export). Pakai 🧹 RESET UNDO untuk mulai riwayat baru.'; }
     const miss = _clkMissing();
     document.getElementById('clockMiss').innerHTML = miss.length ? '⚠ belum ada jam: ' + miss.slice(0,6).map(m=>`<a onclick="gotoStep(${m.idx})">${m.mc}</a>`).join(' ') + (miss.length>6?' …':'') : '';
 }
@@ -3501,9 +3541,11 @@ function updateClockBox() {
         dirty = false; updateClockBox();
     }
     inp.addEventListener('input', () => { dirty = true; });
+    inp.addEventListener('focus', () => stopPlay());
     inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') { commitTime(true); inp.blur(); } if (e.key==='Escape') { dirty = false; inp.blur(); updateClockBox(); } });
     inp.addEventListener('blur', () => commitTime(false));
     if (note) {
+        note.addEventListener('focus', () => stopPlay());
         note.addEventListener('keydown', e => { e.stopPropagation(); if (e.key==='Enter') note.blur(); if (e.key==='Escape') { note.value = (curClock&&curClock.note)||''; note.blur(); } });
         note.addEventListener('change', () => { setClockField('note', note.value.trim()); updateClockBox(); });
         note.addEventListener('blur', updateClockBox);
@@ -3516,6 +3558,63 @@ function updateClockBox() {
         if (e.key==='i' || e.key==='I') { e.preventDefault(); insertStep(); }
     });
 })();
+// ══ 🎬 PUTAR OTOMATIS & REKAM VIDEO ══
+// Putar otomatis melangkah maju (↪) tiap N detik. Rekam memakai perekaman layar tab ini (Chrome/Edge di komputer) dan TIDAK terputus
+// saat kamu IMPORT file dinas berikutnya, karena halamannya tidak dimuat ulang: satu rekaman = satu video utuh sampai kamu hentikan.
+let _playTimer = null, _recording = false, _rec = null, _recStream = null, _recChunks = [];
+const _origTitle = document.title;
+function _vidUpdate() {
+    const p = document.getElementById('vidPanel'); if (p) p.style.display = (_clockOn && !_recording) ? 'flex' : 'none';
+    const b = document.getElementById('vpPlay'); if (b) b.textContent = _playTimer!=null ? '⏸ JEDA' : '▶ PUTAR';
+    const r = document.getElementById('vpRec'); if (r) r.textContent = _recording ? '⏹ STOP' : '⏺ REKAM';
+}
+function stopPlay() { if (_playTimer!=null) { clearTimeout(_playTimer); _playTimer = null; } _vidUpdate(); }
+function _playTick() {
+    const sec = parseFloat((document.getElementById('vpSpeed')||{}).value) || 2;
+    _playTimer = setTimeout(() => { if (redoStack.length) { redoPres(); _playTick(); } else stopPlay(); }, sec*1000);
+}
+function startPlay() { if (!_clockOn) return; if (!redoStack.length) gotoStep(0); stopPlay(); _playTick(); _vidUpdate(); }
+function togglePlay() { if (_playTimer!=null) stopPlay(); else startPlay(); }
+async function startRec() {
+    if (_recording) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+        alert('Perekaman layar tidak didukung di browser ini.\nGunakan Chrome/Edge di komputer, atau perekam layar bawaan HP.'); return; }
+    try { _recStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false, preferCurrentTab: true, selfBrowserSurface: 'include', surfaceSwitching: 'exclude' }); }
+    catch (_) { return; }   // dibatalkan
+    const mime = ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || '';
+    _recChunks = [];
+    _rec = new MediaRecorder(_recStream, mime ? { mimeType: mime, videoBitsPerSecond: 3000000 } : { videoBitsPerSecond: 3000000 });
+    _rec.ondataavailable = e => { if (e.data && e.data.size) _recChunks.push(e.data); };
+    _rec.onstop = _finishRec;
+    _recStream.getVideoTracks()[0].addEventListener('ended', () => stopRec());   // tombol "Berhenti membagikan" milik browser
+    _rec.start(1000);
+    _recording = true; document.title = '⏺ MEREKAM — ' + _origTitle; _vidUpdate();
+    addLog('⏺ Perekaman video dimulai (R = berhenti)','info');
+}
+function stopRec() {
+    if (!_recording) return;
+    _recording = false; document.title = _origTitle;
+    try { if (_rec && _rec.state !== 'inactive') _rec.stop(); } catch (_) {}
+    try { _recStream && _recStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    _vidUpdate();
+}
+function _finishRec() {
+    const blob = new Blob(_recChunks, { type: (_rec && _rec.mimeType) || 'video/webm' }); _recChunks = [];
+    if (!blob.size) { alert('Rekaman kosong, tidak ada yang disimpan.'); return; }
+    const d = new Date(), pad2 = n => String(n).padStart(2,'0');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `video_langsir_${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}_${pad2(d.getHours())}${pad2(d.getMinutes())}.webm`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    addLog('🎬 Video tersimpan (' + (blob.size/1048576).toFixed(1) + ' MB)','info');
+}
+function toggleRec() { if (_recording) stopRec(); else startRec(); }
+document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    const t = document.activeElement.tagName; if (t==='INPUT'||t==='TEXTAREA'||t==='SELECT') return;
+    if (e.key==='r' || e.key==='R') { if (_clockOn || _recording) { e.preventDefault(); toggleRec(); } }
+    else if (_clockOn && e.key===' ') { e.preventDefault(); if (t==='BUTTON') document.activeElement.blur(); togglePlay(); }
+    else if (_clockOn && e.key==='Home') { e.preventDefault(); stopPlay(); gotoStep(0); }
+});
 (function hookSkipAnn() {   // di luar mode jam, undo/redo melewati langkah sisipan (tidak ada yang berubah di simulator)
     const _u = undo, _r = redo;
     undo = function() { _u.apply(this, arguments); while (!_clockOn && curClock && curClock.ann && undoStack.length) _u.apply(this, arguments); };
